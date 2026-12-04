@@ -1,14 +1,14 @@
 {
   "inline": {
-    "frame": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/overlay/menu-list.html",
+    "frame": "chrome-extension://ihkncechnhefmmbloekhlidfemeapang/overlay/menu-list.html",
     "matchedUsers": [
       "alex@example.invalid"
     ],
     "bounds": {
       "x": 460,
       "y": 12,
-      "width": 278,
-      "height": 46
+      "width": 280,
+      "height": 48
     },
     "coveredControlArea": 0,
     "controls": [
@@ -44,7 +44,7 @@
       }
     ],
     "expanded": {
-      "frame": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/overlay/menu-list.html",
+      "frame": "chrome-extension://ihkncechnhefmmbloekhlidfemeapang/overlay/menu-list.html",
       "matchedUsers": [
         "alex@example.invalid",
         "qa@example.invalid"
@@ -52,8 +52,8 @@
       "bounds": {
         "x": 460,
         "y": 12,
-        "width": 278,
-        "height": 95
+        "width": 280,
+        "height": 97
       },
       "coveredControlArea": 0,
       "controls": [
@@ -94,7 +94,7 @@
   "action": {
     "type": "POPUP",
     "tabId": -1,
-    "url": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/popup/index.html#/tabs/vault",
+    "url": "chrome-extension://ihkncechnhefmmbloekhlidfemeapang/popup/index.html#/tabs/vault",
     "bounds": {
       "x": 488,
       "y": 100,
@@ -102,7 +102,7 @@
       "height": 450
     }
   },
-  "activeSite": "http://studio.localhost:32819/",
+  "activeSite": "http://studio.localhost:36145/",
   "workspace": {
     "header": {
       "x": 0,
@@ -142,15 +142,15 @@
     },
     "generatorFits": true,
     "occupiedTopCenter": {
-      "frame": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/overlay/menu-list.html",
+      "frame": "chrome-extension://ihkncechnhefmmbloekhlidfemeapang/overlay/menu-list.html",
       "matchedUsers": [
         "alex@example.invalid"
       ],
       "bounds": {
         "x": 912,
         "y": 12,
-        "width": 278,
-        "height": 46
+        "width": 280,
+        "height": 48
       },
       "coveredControlArea": 0,
       "controls": [
@@ -195,9 +195,9 @@
   "vaultwardenImageManifest": "bda2ee084beddcb179ca433a2c24a548205fef9d3807319e3d27aed02eeed3ce",
   "chromium": "155.0.8059.79",
   "pngSha256": {
-    "inline-field.png": "44d9c4863cae43125ed94b9e9a11b6baf58ba070509ccb44b3de1f8825e80fee",
-    "inline.png": "8fd0c36fcf1aeacc0422162377b6638bb5f7c6ad62cb3be3b591435e46a91f7b",
-    "popup.png": "46111d0f171103a4ddc594471b620b361cc1fe41913d6161b9cfad2cf3344a78",
-    "toolbar.png": "77d1836f34d78a6023146f8de82b59cc1a534c1bdd5d9f090e093285cf8399c7"
+    "inline-field.png": "96aa4c9941f63ff2487cde6fb465ef19e30d6b829ec5afabcb43d5adfabed025",
+    "inline.png": "2142ab5343e0f6c94978c744df8638cf8aae006cc8060ee0df82dd7c5fd515fc",
+    "popup.png": "e935422bb9de3ec7e2d2b41efceae44abe3ab940f1093ff51018b329abd3464f",
+    "toolbar.png": "eaabc6f0dd093913caec37f7b202a162a73953caf609f28f87236e11ed542f28"
   }
 }

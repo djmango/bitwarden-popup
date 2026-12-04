@@ -213,7 +213,11 @@ def inspect_inline(ctx, site, origin, prompt=False, expanded=False):
                 users = [u for u in ['alex@example.invalid','qa@example.invalid'] if any(u in n for n in text)]
                 expected = 2 if not prompt or expanded else 1
                 if len(users) != expected or (prompt and 'Other options' not in names): continue
-                bounds = frame.frame_element().bounding_box()
+                # The inner OOPIF excludes the border. Measure the outer extension
+                # host frame: that is the entire box that can cover the page.
+                host = frame.parent_frame
+                assert host and host.url.split('?')[0] == origin+'/overlay/menu.html'
+                bounds = host.frame_element().bounding_box()
                 if not bounds or bounds['width'] < 100 or bounds['height'] < 36: continue
                 target = site.locator('input, form button, label').all()
                 controls = [el.bounding_box() for el in target]
