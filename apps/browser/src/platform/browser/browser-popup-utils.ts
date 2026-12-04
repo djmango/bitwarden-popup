@@ -10,8 +10,8 @@ import { BrowserApi } from "./browser-api";
  * Value represents width in pixels
  */
 export const PopupWidthOptions = Object.freeze({
-  default: 480,
-  wide: 600,
+  default: 600,
+  wide: 720,
   narrow: 380,
 });
 

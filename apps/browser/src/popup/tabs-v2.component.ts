@@ -1,5 +1,6 @@
 import { Component, inject } from "@angular/core";
 import { toObservable } from "@angular/core/rxjs-interop";
+import { isActive, Router } from "@angular/router";
 import { combineLatest, map, Observable, startWith, switchMap } from "rxjs";
 
 import { NudgesService } from "@bitwarden/angular/vault";
@@ -65,7 +66,14 @@ export class TabsV2Component {
     map((disableSend) => !disableSend),
   );
 
-  protected navButtons$: Observable<BottomNavigationButton[]> = combineLatest([
+  protected readonly hasVaultToolbar = isActive("/tabs/vault", inject(Router), {
+    paths: "subset",
+    queryParams: "ignored",
+    matrixParams: "ignored",
+    fragment: "ignored",
+  });
+
+  readonly navButtons$: Observable<BottomNavigationButton[]> = combineLatest([
     this.showSettingsBerry$.pipe(startWith(false)),
     this.sendEnabled$.pipe(startWith(true)),
     this.healthNavButton$.pipe(startWith(undefined)),

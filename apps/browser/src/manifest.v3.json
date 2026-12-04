@@ -2,12 +2,16 @@
   "manifest_version": 3,
   "minimum_chrome_version": "134.0",
   "name": "__MSG_extName__",
+  "__chrome__name": "Vault Popup (unofficial Bitwarden fork)",
   "short_name": "Bitwarden",
+  "__chrome__short_name": "Vault Popup",
   "version": "2026.11.0",
   "description": "__MSG_extDesc__",
   "default_locale": "en",
   "author": "Bitwarden Inc.",
+  "__chrome__author": "Vault Popup contributors",
   "homepage_url": "https://bitwarden.com",
+  "__chrome__homepage_url": "https://github.com/djmango/bitwarden-popup",
   "icons": {
     "16": "images/icon16.png",
     "32": "images/icon32.png",
@@ -44,6 +48,7 @@
       "38": "images/icon38.png"
     },
     "default_title": "Bitwarden",
+    "__chrome__default_title": "Vault Popup (Bitwarden fork)",
     "default_popup": "popup/index.html"
   },
   "permissions": [

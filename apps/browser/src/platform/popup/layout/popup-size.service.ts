@@ -116,7 +116,7 @@ export class PopupSizeService {
 
   /**
    * Maps old popup width option keys to their new equivalents.
-   * Old "wide" (480px) is now "default", and old "extraWide" (600px) is now "wide".
+   * The legacy "extraWide" preference maps to "wide".
    */
   private static migrateOldWidthOption(value: string | null): string | null {
     if (value === "extraWide") {
