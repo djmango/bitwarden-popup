@@ -62,8 +62,11 @@ import { ItemMoreOptionsComponent } from "../item-more-options/item-more-options
         buttonType="secondary"
         (click)="openProtected()"
       >
-        {{ "viewItem" | i18n }}
+        {{ (failed() ? "decryptionError" : "viewItem") | i18n }}
       </button>
+      @if (failed()) {
+        <app-item-more-options [cipher]="row()" />
+      }
     }
   `,
   styles: `
@@ -133,6 +136,8 @@ export class ToolbarInspectorComponent {
       !cipher ||
       cipher.id !== this.row().id ||
       this.failed() ||
+      (this.row().viewPassword === false && cipher.viewPassword) ||
+      (this.row().edit === false && cipher.edit) ||
       cipher.isDeleted ||
       cipher.isArchived ||
       cipher.decryptionFailure ||

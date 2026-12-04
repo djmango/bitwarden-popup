@@ -74,7 +74,7 @@ const sectionLabels = {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 6px 12px;
       min-height: 52px;
       border-bottom: 1px solid var(--color-border-base);
     }
@@ -242,7 +242,11 @@ export class ToolbarVaultComponent {
   private readonly allRows = toSignal(this.table.rows$, { initialValue: [] });
   protected readonly suspended = toSignal(this.table.suspendedVault$, { initialValue: false });
   private readonly filter = toSignal(inject(VaultPopupListFiltersService).filterFunction$);
-  protected readonly section = signal<VaultTableRow["_section"]>("allItems");
+  private readonly chosenSection = signal<VaultTableRow["_section"] | null>(null);
+  protected readonly section = computed(
+    () =>
+      this.chosenSection() ?? (this.availableSections().has("autofill") ? "autofill" : "allItems"),
+  );
   protected readonly sectionLabels = sectionLabels;
   protected readonly searching = toSignal(this.table.hasSearchText$, { initialValue: false });
   protected readonly hasItems = toSignal(this.table.hasItems$, { initialValue: false });
@@ -310,7 +314,7 @@ export class ToolbarVaultComponent {
   }
 
   protected changeSection(section: VaultTableRow["_section"]) {
-    this.section.set(section);
+    this.chosenSection.set(section);
     this.selectedId.set(null);
     this.openedId.set(null);
     this.list()?.scrollToIndex(0);
@@ -327,7 +331,16 @@ export class ToolbarVaultComponent {
 
   protected backToList() {
     this.openedId.set(null);
-    requestAnimationFrame(() => this.focusList());
+    requestAnimationFrame(() => {
+      // In a narrow popup the list viewport was unmounted while the item was open.
+      if (this.narrow()) {
+        const index = this.resultRows().findIndex((row) => row.id === this.selected()?.id);
+        if (index >= 0) {
+          this.list()?.scrollToIndex(index);
+        }
+      }
+      this.focusList();
+    });
   }
 
   private focusList() {

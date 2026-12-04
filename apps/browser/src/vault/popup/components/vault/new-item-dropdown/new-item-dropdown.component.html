@@ -1,27 +1,51 @@
 @if (useNewItemDialog()) {
-  <button
-    bitButton
-    buttonType="primary"
-    type="button"
-    (click)="navigateToNewItemPage()"
-    [disabled]="!canCreateCipher()"
-    [bitTooltip]="!canCreateCipher() ? ('organizationIsDeactivated' | i18n) : ''"
-    startIcon="bwi-plus"
-  >
-    {{ labelKey() | i18n }}
-  </button>
+  @if (iconOnly()) {
+    <button
+      type="button"
+      bitIconButton="bwi-plus"
+      buttonType="primary"
+      size="small"
+      [label]="'newItem' | i18n"
+      [disabled]="!canCreateCipher()"
+      (click)="navigateToNewItemPage()"
+    ></button>
+  } @else {
+    <button
+      bitButton
+      buttonType="primary"
+      type="button"
+      (click)="navigateToNewItemPage()"
+      [disabled]="!canCreateCipher()"
+      [bitTooltip]="!canCreateCipher() ? ('organizationIsDeactivated' | i18n) : ''"
+      startIcon="bwi-plus"
+    >
+      {{ "add" | i18n }}
+    </button>
+  }
 } @else {
-  <button
-    bitButton
-    startIcon="bwi-plus"
-    [bitMenuTriggerFor]="itemOptions"
-    buttonType="primary"
-    type="button"
-    [disabled]="!canCreateCipher()"
-    [bitTooltip]="!canCreateCipher() ? ('organizationIsDeactivated' | i18n) : ''"
-  >
-    {{ labelKey() | i18n }}
-  </button>
+  @if (iconOnly()) {
+    <button
+      type="button"
+      bitIconButton="bwi-plus"
+      buttonType="primary"
+      size="small"
+      [label]="'newItem' | i18n"
+      [disabled]="!canCreateCipher()"
+      [bitMenuTriggerFor]="itemOptions"
+    ></button>
+  } @else {
+    <button
+      bitButton
+      startIcon="bwi-plus"
+      [bitMenuTriggerFor]="itemOptions"
+      buttonType="primary"
+      type="button"
+      [disabled]="!canCreateCipher()"
+      [bitTooltip]="!canCreateCipher() ? ('organizationIsDeactivated' | i18n) : ''"
+    >
+      {{ "add" | i18n }}
+    </button>
+  }
   <bit-menu #itemOptions>
     @for (menuItem of cipherMenuItems$ | async; track menuItem.type) {
       <a bitMenuItem [routerLink]="['/add-cipher']" [queryParams]="buildQueryParams(menuItem.type)">
