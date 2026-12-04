@@ -162,7 +162,19 @@ def login(ctx, origin, manifest, vault, secret):
     probe = ctx.new_page()
     probe.goto(origin + '/' + manifest['action']['default_popup'])
     probe.get_by_text('Log in', exact=True).click()
-    button(probe, 'bitwarden.com').click()
+    region = probe.get_by_role('button',name=re.compile(r'^bitwarden\.(com|eu)$',re.I))
+    try:
+        region.wait_for(timeout=5000)
+    except PlaywrightTimeout:
+        # A first-install tab can be redirected back to the welcome route
+        # while the extension service worker is finishing initialization.
+        if probe.get_by_text('Log in', exact=True).is_visible() and not probe.locator('#email').is_visible():
+            probe.get_by_text('Log in', exact=True).click()
+        try:
+            region.wait_for(timeout=10000)
+        except PlaywrightTimeout as exc:
+            raise RuntimeError('Region selector missing on fresh signed-out setup: '+str((probe.url,probe.get_by_role('button').all_text_contents()))) from exc
+    region.click()
     probe.get_by_text(re.compile('self-hosted', re.I)).last.click()
     probe.locator('#self_hosted_env_settings_form_input_base_url').fill(vault)
     button(probe, 'Save').click()

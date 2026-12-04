@@ -1,18 +1,100 @@
 {
   "inline": {
-    "frame": "chrome-extension://deiandgfcibanhpeajgklbjmolmejocg/overlay/menu-list.html",
-    "matchedUsers": ["alex@example.invalid", "qa@example.invalid"],
+    "frame": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/overlay/menu-list.html",
+    "matchedUsers": [
+      "alex@example.invalid"
+    ],
     "bounds": {
-      "x": 415,
-      "y": 335,
-      "width": 370,
-      "height": 88
-    }
+      "x": 460,
+      "y": 12,
+      "width": 278,
+      "height": 46
+    },
+    "coveredControlArea": 0,
+    "controls": [
+      {
+        "x": 415,
+        "y": 269.15625,
+        "width": 370,
+        "height": 19
+      },
+      {
+        "x": 415,
+        "y": 294.15625,
+        "width": 370,
+        "height": 41
+      },
+      {
+        "x": 415,
+        "y": 351.15625,
+        "width": 370,
+        "height": 19
+      },
+      {
+        "x": 415,
+        "y": 376.15625,
+        "width": 370,
+        "height": 41
+      },
+      {
+        "x": 415,
+        "y": 441.15625,
+        "width": 370,
+        "height": 39
+      }
+    ],
+    "expanded": {
+      "frame": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/overlay/menu-list.html",
+      "matchedUsers": [
+        "alex@example.invalid",
+        "qa@example.invalid"
+      ],
+      "bounds": {
+        "x": 460,
+        "y": 12,
+        "width": 278,
+        "height": 95
+      },
+      "coveredControlArea": 0,
+      "controls": [
+        {
+          "x": 415,
+          "y": 269.15625,
+          "width": 370,
+          "height": 19
+        },
+        {
+          "x": 415,
+          "y": 294.15625,
+          "width": 370,
+          "height": 41
+        },
+        {
+          "x": 415,
+          "y": 351.15625,
+          "width": 370,
+          "height": 19
+        },
+        {
+          "x": 415,
+          "y": 376.15625,
+          "width": 370,
+          "height": 41
+        },
+        {
+          "x": 415,
+          "y": 441.15625,
+          "width": 370,
+          "height": 39
+        }
+      ]
+    },
+    "alternativeFill": true
   },
   "action": {
     "type": "POPUP",
     "tabId": -1,
-    "url": "chrome-extension://deiandgfcibanhpeajgklbjmolmejocg/popup/index.html#/tabs/vault",
+    "url": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/popup/index.html#/tabs/vault",
     "bounds": {
       "x": 488,
       "y": 100,
@@ -20,7 +102,7 @@
       "height": 450
     }
   },
-  "activeSite": "http://studio.localhost:35839/",
+  "activeSite": "http://studio.localhost:32819/",
   "workspace": {
     "header": {
       "x": 0,
@@ -59,18 +141,63 @@
       "left": 174
     },
     "generatorFits": true,
+    "occupiedTopCenter": {
+      "frame": "chrome-extension://hphidmohkgipnpfgkfbhbkgangpnpaib/overlay/menu-list.html",
+      "matchedUsers": [
+        "alex@example.invalid"
+      ],
+      "bounds": {
+        "x": 912,
+        "y": 12,
+        "width": 278,
+        "height": 46
+      },
+      "coveredControlArea": 0,
+      "controls": [
+        {
+          "x": 415,
+          "y": 269.15625,
+          "width": 370,
+          "height": 19
+        },
+        {
+          "x": 415,
+          "y": 294.15625,
+          "width": 370,
+          "height": 41
+        },
+        {
+          "x": 415,
+          "y": 351.15625,
+          "width": 370,
+          "height": 19
+        },
+        {
+          "x": 415,
+          "y": 376.15625,
+          "width": 370,
+          "height": 41
+        },
+        {
+          "x": 480,
+          "y": 12,
+          "width": 240,
+          "height": 39
+        }
+      ]
+    },
     "inlineFill": true,
     "toolbarFill": true
   },
-  "packageSha256": "5bf5c4708c1c2ea1376e8052d2b2ad3d776a78c5b2f38695cf453eb1ad81c93f",
+  "packageSha256": "0ef99f04d2c6470f1ec3d7940b0626c99ff3728c895e14ab3226f27475f19051",
   "extensionVersion": "2026.11.0",
   "officialRehearsal": false,
   "vaultwardenImageManifest": "bda2ee084beddcb179ca433a2c24a548205fef9d3807319e3d27aed02eeed3ce",
   "chromium": "155.0.8059.79",
   "pngSha256": {
-    "inline-field.png": "af06c52e206f1f75d3c6b91a61872cfde448d9eb799ef4badaf6b18525fafa7d",
-    "inline.png": "e13db7f5c90c490381869296c6cdaf6b801c203226430b43cb8309302596e4ed",
-    "popup.png": "7faae80a27501299f8178e08fba4b1134761c2d6b3e632d52c5ff215e417cdb3",
-    "toolbar.png": "2a4dc80d86ed39069e831044f35ea12ca7fb4ddde802090803b5be54c0388e10"
+    "inline-field.png": "44d9c4863cae43125ed94b9e9a11b6baf58ba070509ccb44b3de1f8825e80fee",
+    "inline.png": "8fd0c36fcf1aeacc0422162377b6638bb5f7c6ad62cb3be3b591435e46a91f7b",
+    "popup.png": "46111d0f171103a4ddc594471b620b361cc1fe41913d6161b9cfad2cf3344a78",
+    "toolbar.png": "77d1836f34d78a6023146f8de82b59cc1a534c1bdd5d9f090e093285cf8399c7"
   }
 }
