@@ -25,6 +25,7 @@ import {
   CipherViewLikeUtils,
 } from "@bitwarden/common/vault/utils/cipher-view-like-utils";
 import {
+  ButtonModule,
   DialogService,
   IconButtonModule,
   ItemModule,
@@ -48,6 +49,7 @@ import {
   selector: "app-item-more-options",
   templateUrl: "./item-more-options.component.html",
   imports: [
+    ButtonModule,
     ItemModule,
     IconButtonModule,
     MenuModule,
@@ -84,6 +86,7 @@ export class ItemMoreOptionsComponent {
    * When true, the "Autofill" option appears in the menu.
    */
   readonly showAutofill = input(false, { transform: booleanAttribute });
+  readonly inspector = input(false, { transform: booleanAttribute });
 
   /**
    * Flag to show the view menu option.

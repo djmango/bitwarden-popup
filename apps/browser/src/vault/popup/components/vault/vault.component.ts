@@ -83,6 +83,7 @@ import {
 } from "@bitwarden/vault";
 
 import { CurrentAccountComponent } from "../../../../auth/popup/account-switching/current-account.component";
+import BrowserPopupUtils from "../../../../platform/browser/browser-popup-utils";
 import { PopOutComponent } from "../../../../platform/popup/components/pop-out.component";
 import { PopupHeaderComponent } from "../../../../platform/popup/layout/popup-header.component";
 import { PopupPageComponent } from "../../../../platform/popup/layout/popup-page.component";
@@ -106,6 +107,7 @@ import {
   NewItemDropdownComponent,
   NewItemInitialValues,
 } from "./new-item-dropdown/new-item-dropdown.component";
+import { ToolbarVaultComponent } from "./toolbar-vault/toolbar-vault.component";
 import { AppVaultFabComponent } from "./vault-fab/vault-fab.component";
 import { VaultHeaderComponent } from "./vault-header/vault-header.component";
 import { VaultPopupListTableComponent } from "./vault-popup-list-table/vault-popup-list-table.component";
@@ -131,6 +133,7 @@ const NEW_EXPERIENCE_DARK_IMG = "../../../../images/new-experience/new-experienc
   selector: "app-vault",
   templateUrl: "vault.component.html",
   imports: [
+    ToolbarVaultComponent,
     BlockedInjectionBanner,
     FillAssistActiveBannerComponent,
     PopupPageComponent,
@@ -162,6 +165,7 @@ const NEW_EXPERIENCE_DARK_IMG = "../../../../images/new-experience/new-experienc
   providers: [{ provide: VaultItemsTransferService, useClass: DefaultVaultItemsTransferService }],
 })
 export class VaultComponent implements OnInit, OnDestroy {
+  protected readonly toolbarPopup = BrowserPopupUtils.inPopup(window);
   NudgeType = NudgeType;
   cipherType = CipherType;
   private activeUserId$ = this.accountService.activeAccount$.pipe(getUserId);
@@ -518,7 +522,10 @@ export class VaultComponent implements OnInit, OnDestroy {
 
     this.readySubject.next(true);
 
-    await this.openNewExperienceDialog(this.activeUserId, onboardingWelcomeDismissed);
+    // The table tour targets the full vault, not the two-pane toolbar picker.
+    if (!this.toolbarPopup) {
+      await this.openNewExperienceDialog(this.activeUserId, onboardingWelcomeDismissed);
+    }
   }
 
   /**

@@ -49,6 +49,7 @@ export class NewItemDropdownComponent implements OnInit {
    * `false` when the target organization is suspended, since items cannot be saved to it.
    */
   readonly canCreateCipher = input(true);
+  readonly labelKey = input("add");
 
   /**
    * Observable of cipher menu items that are not restricted by policy

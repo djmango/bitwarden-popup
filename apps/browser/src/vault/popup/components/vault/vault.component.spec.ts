@@ -223,7 +223,11 @@ const newExperienceDialogSpy = jest
 jest.spyOn(BrowserApi, "isPopupOpen").mockResolvedValue(false);
 jest.spyOn(BrowserPopupUtils, "openCurrentPagePopout").mockResolvedValue();
 
+// This suite exercises the original full vault (popout/sidebar). The toolbar workspace
+// has its own selection and disclosure tests.
 describe("VaultComponent", () => {
+  beforeEach(() => jest.spyOn(BrowserPopupUtils, "inPopup").mockReturnValue(false));
+  afterEach(() => jest.mocked(BrowserPopupUtils.inPopup).mockRestore());
   let component: VaultComponent;
   let defaultFixture: ComponentFixture<VaultComponent>;
 
