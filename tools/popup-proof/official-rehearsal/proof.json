@@ -1,0 +1,37 @@
+{
+  "inline": {
+    "frame": "chrome-extension://dngcliecknojmiilgllionbfdingiloe/overlay/menu-list.html",
+    "matchedUsers": [
+      "alex@example.invalid",
+      "qa@example.invalid"
+    ],
+    "bounds": {
+      "x": 415,
+      "y": 335,
+      "width": 370,
+      "height": 127
+    }
+  },
+  "action": {
+    "type": "POPUP",
+    "tabId": -1,
+    "url": "chrome-extension://dngcliecknojmiilgllionbfdingiloe/popup/index.html#/tabs/vault",
+    "bounds": {
+      "x": 608,
+      "y": 100,
+      "width": 480,
+      "height": 600
+    }
+  },
+  "activeSite": "http://studio.localhost:33925/",
+  "packageSha256": "407b741949bc8ba3ba2af425c6a3ef124454c7bd72eb0a1db0679dc3c2fd7713",
+  "extensionVersion": "2026.11.0",
+  "officialRehearsal": true,
+  "vaultwardenImageManifest": "bda2ee084beddcb179ca433a2c24a548205fef9d3807319e3d27aed02eeed3ce",
+  "chromium": "155.0.8059.79",
+  "pngSha256": {
+    "inline.png": "6b5edd9c0fda5fd5b4b68745fa74e4faf1426ab9170b56a56fb711971359e4d6",
+    "popup.png": "f3c00ee1ba9658dfae3721e024043f7c9a12e074462a27a5a0b19f6323a42f47",
+    "toolbar.png": "ec00e5f350189aec8e7d9630c5b4cff9b350aba4eb0fa4535b88236bd8867a7e"
+  }
+}
