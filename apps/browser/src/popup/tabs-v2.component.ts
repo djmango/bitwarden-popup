@@ -27,6 +27,7 @@ import {
 } from "@bitwarden/vault";
 
 import { HealthAccessService } from "../dirt/health/popup/services/health-access.service";
+import BrowserPopupUtils from "../platform/browser/browser-popup-utils";
 import { VaultPopupListTableFiltersService } from "../vault/popup/services/vault-popup-list-table-filters.service";
 
 // FIXME(https://bitwarden.atlassian.net/browse/CL-764): Migrate to OnPush
@@ -66,6 +67,7 @@ export class TabsV2Component {
     map((disableSend) => !disableSend),
   );
 
+  protected readonly inToolbar = BrowserPopupUtils.inPopup(window);
   protected readonly hasVaultToolbar = isActive("/tabs/vault", inject(Router), {
     paths: "subset",
     queryParams: "ignored",

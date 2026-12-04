@@ -150,7 +150,7 @@ describe("PopupHeaderComponent", () => {
   describe("when the flag is off", () => {
     it("renders a single bar with no logo", () => {
       expect(appBar()).toBeNull();
-      expect(fixture.nativeElement.querySelector("bit-svg")).toBeNull();
+      expect(fixture.nativeElement.querySelector("popup-product-name")).toBeNull();
     });
 
     it("renders the title", () => {
@@ -182,7 +182,7 @@ describe("PopupHeaderComponent", () => {
 
     it("renders the logo in the app bar", () => {
       expect(appBar()).not.toBeNull();
-      expect(appBar().querySelector("bit-svg")).not.toBeNull();
+      expect(appBar().querySelector("popup-product-name").textContent).toContain("Vault Popup");
     });
 
     it("moves the end slot to the app bar", () => {
