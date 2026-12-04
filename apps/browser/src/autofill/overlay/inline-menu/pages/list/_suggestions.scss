@@ -1,0 +1,154 @@
+@use "sass:map";
+@use "../../../../shared/styles/variables" as bw;
+
+// The DOM and Lit lists are alternatives in the same shadow root. Keep the two
+// renderers in step without styling the field button, unlock, or save prompts.
+:host(autofill-inline-menu-list) .inline-menu-list-container {
+  @each $name, $theme in bw.$themes {
+    &.theme_#{$name} {
+      --suggestion-accent: #{map.get($theme, primaryColor)};
+      --suggestion-surface: #{map.get($theme, backgroundColor)};
+    }
+  }
+  --suggestion-highlight: color-mix(
+    in srgb,
+    var(--suggestion-accent) 12%,
+    var(--suggestion-surface)
+  );
+  --suggestion-tile: color-mix(in srgb, var(--suggestion-accent) 6%, var(--suggestion-surface));
+
+  // Only the results scroll; reserve the footer's actual (localized) height
+  // inside the existing 180px frame, including when its label wraps.
+  &:has(> .inline-menu-list-actions),
+  div:has(> [data-cipher-list-scroll]) {
+    display: flex;
+    flex-direction: column;
+    max-height: 180px;
+    border: 0;
+  }
+
+  :is(.inline-menu-list-actions, [data-cipher-list-scroll]) {
+    min-height: 0;
+    max-height: none;
+    padding: 4px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    background-color: var(--suggestion-surface);
+  }
+
+  :is(.inline-menu-list-actions-item, [data-cipher-item]) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transition: none;
+  }
+
+  :is(.cipher-container, [data-cipher-content]) {
+    align-items: stretch;
+    padding: 0;
+    border-radius: 6px;
+
+    &:is(:hover, :focus-within) {
+      background-color: var(--suggestion-highlight);
+    }
+
+    &:has(:focus-visible):not(.remove-outline) {
+      outline-offset: -2px;
+    }
+  }
+
+  :is(.fill-cipher-button, [data-fill-cipher]) {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 3px 8px;
+    gap: 8px;
+    text-align: start;
+  }
+
+  .cipher-details {
+    min-width: 0;
+    text-align: start;
+  }
+
+  :is(.cipher-name, [data-cipher-name]) {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
+  .cipher-subtitle:not(.masked-totp) {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  // Keep the countdown free of decoration. The image URL or fallback glyph
+  // still comes from the original renderer; this is only its fixed-size tile.
+  .cipher-icon:not(:has(.totp-sec-span)),
+  [data-fill-cipher] > :is(img, span):first-child:not(:has([data-totp-seconds])) {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    max-height: none;
+    padding: 4px;
+    margin: 0;
+    border-radius: 6px;
+    background-color: var(--suggestion-tile);
+    background-size: 20px;
+    object-fit: contain;
+    font-size: 20px;
+  }
+
+  :is(.view-cipher-button, [data-view-cipher]) {
+    align-self: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  :is(.inline-menu-list-heading, [data-cipher-heading]) {
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.02em;
+  }
+
+  :is(.inline-menu-list-actions, [data-cipher-list-scroll]) + div {
+    flex: none;
+    padding: 4px;
+    background: var(--suggestion-surface);
+
+    button {
+      align-items: center;
+      justify-content: center;
+      background: var(--suggestion-tile);
+      min-height: 32px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 18px;
+      text-align: start;
+
+      &:is(:hover, :focus-visible) {
+        background-color: var(--suggestion-highlight);
+      }
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+
+    svg {
+      top: 0;
+    }
+  }
+}

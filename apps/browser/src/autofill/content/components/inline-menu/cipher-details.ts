@@ -15,7 +15,9 @@ export type CipherDetailsProps = {
 export function CipherDetails({ cipher, theme }: CipherDetailsProps) {
   const passkey = cipher.login?.passkey;
   const name = html`
-    <span title=${cipher.name} class=${primaryTextStyles(theme)}>${cipher.name}</span>
+    <span data-cipher-name title=${cipher.name} class=${primaryTextStyles(theme)}
+      >${cipher.name}</span
+    >
   `;
 
   if (passkey) {
