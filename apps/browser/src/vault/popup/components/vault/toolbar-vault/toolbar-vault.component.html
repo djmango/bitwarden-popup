@@ -1,0 +1,132 @@
+<header class="searchbar">
+  <bit-search
+    #searchBox
+    autocomplete="off"
+    [placeholder]="'searchVault' | i18n"
+    [useKeyShortcuts]="true"
+    [ngModel]="query()"
+    (ngModelChange)="searchChanged($event)"
+    (keydown)="navigate($event, true)"
+    appAutofocus
+  />
+  @if (canCreate() && !suspended()) {
+    <app-new-item-dropdown labelKey="new" [initialValues]="createDefaults()" />
+  }
+  <popup-vault-tools />
+  <app-current-account />
+</header>
+<ng-content />
+<main class="workspace" [class.narrow]="narrow() || !resultRows().length">
+  @if (!narrow() || !showDetail()) {
+    <section class="list" [attr.aria-label]="'vault' | i18n">
+      <div class="listbar">
+        @if (searching() || (availableSections().size <= 1 && section() === "allItems")) {
+          <span class="list-title" style="cursor: default">{{
+            (searching() ? "searchResults" : "allItems") | i18n
+          }}</span>
+        } @else {
+          <button class="list-title" type="button" [bitMenuTriggerFor]="sections">
+            {{ (searching() ? "searchResults" : sectionLabels[section()]) | i18n }}
+            <i aria-hidden="true" class="bwi bwi-angle-down"></i>
+          </button>
+        }
+        <bit-menu #sections>
+          <button type="button" bitMenuItem (click)="changeSection('allItems')">
+            {{ "allItems" | i18n }}
+          </button>
+          @if (availableSections().has("favorites")) {
+            <button type="button" bitMenuItem (click)="changeSection('favorites')">
+              {{ "favorites" | i18n }}
+            </button>
+          }
+          @if (availableSections().has("autofill")) {
+            <button type="button" bitMenuItem (click)="changeSection('autofill')">
+              {{ "itemSuggestions" | i18n }}
+            </button>
+          }
+        </bit-menu>
+        <button
+          bitIconButton="bwi-sliders"
+          size="small"
+          type="button"
+          [label]="'filterVault' | i18n"
+          [attr.aria-expanded]="filtersOpen()"
+          (click)="filtersOpen.set(!filtersOpen())"
+        ></button>
+      </div>
+      @if (filtersOpen()) {
+        <div class="filter-panel">
+          @if (scoped()) {
+            <app-vault-switcher [scope]="scope()" />
+          }
+          <app-vault-list-filters />
+        </div>
+      }
+      @if (resultRows().length) {
+        <cdk-virtual-scroll-viewport
+          class="results"
+          role="listbox"
+          tabindex="0"
+          [itemSize]="rowHeight"
+          [attr.aria-label]="sectionLabels[section()] | i18n"
+          [attr.aria-activedescendant]="'vault-row-' + selected()?.id"
+          (keydown)="navigate($event)"
+        >
+          <button
+            *cdkVirtualFor="let cipher of resultRows(); trackBy: trackCipher"
+            class="row"
+            tabindex="-1"
+            role="option"
+            type="button"
+            [id]="'vault-row-' + cipher.id"
+            [attr.aria-selected]="cipher.id === selected()?.id"
+            (click)="open(cipher.id)"
+          >
+            <span class="tile"><app-vault-icon [cipher]="cipher" [coloredIcon]="true" /></span>
+            <span class="lines">
+              <span class="name">{{ cipher.name }}</span>
+              @if (utils.subtitle(cipher, i18n); as subtitle) {
+                <span class="sub">{{ subtitle }}</span>
+              }
+            </span>
+            @if (cipher.favorite) {
+              <i class="bwi bwi-star-f tw-text-muted" [attr.aria-label]="'favorite' | i18n"></i>
+            }
+          </button>
+        </cdk-virtual-scroll-viewport>
+      } @else if (!loading()) {
+        <p role="status" class="empty">
+          {{
+            (suspended() || deactivated()
+              ? "organizationIsDeactivated"
+              : hasItems()
+                ? "noItemsMatchSearch"
+                : "yourVaultIsEmpty"
+            ) | i18n
+          }}
+        </p>
+      }
+    </section>
+  }
+  @if (showDetail() && userId()) {
+    <section
+      class="detail"
+      #detail
+      tabindex="-1"
+      [attr.aria-label]="'itemInformation' | i18n"
+      (keydown.escape)="backToList()"
+    >
+      @if (narrow()) {
+        <button
+          type="button"
+          bitIconButton="bwi-angle-left"
+          [label]="'back' | i18n"
+          (click)="backToList()"
+        ></button>
+      }
+      @for (item of selection(); track item.key) {
+        <app-toolbar-inspector [row]="item.row" [owner]="item.owner" />
+      }
+    </section>
+  }
+</main>

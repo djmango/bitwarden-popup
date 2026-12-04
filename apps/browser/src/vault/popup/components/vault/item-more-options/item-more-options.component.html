@@ -1,3 +1,8 @@
+@if (inspector() && !decryptionFailure && canAutofill && (autofillAllowed$ | async)) {
+  <button type="button" bitButton buttonType="primary" (click)="doAutofill()">
+    {{ "autofillVerb" | i18n }}
+  </button>
+}
 <bit-item-action>
   <button
     type="button"
@@ -45,7 +50,7 @@
         <button type="button" bitMenuItem (click)="archive()">
           {{ "archiveVerb" | i18n }}
         </button>
-      } @else {
+      } @else if (!inspector()) {
         <button
           type="button"
           bitMenuItem

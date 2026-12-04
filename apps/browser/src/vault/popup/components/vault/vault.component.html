@@ -1,4 +1,22 @@
+@if (toolbarPopup) {
+  <app-toolbar-vault
+    [scoped]="vfo1Enabled()"
+    [scope]="vaultScope()"
+    [deactivated]="vaultState === VaultStateEnum.DeactivatedOrg"
+    [canCreate]="(canCreateCipher$ | async) === true"
+    [initialValues]="newItemItemValues$ | async"
+    [loading]="(loading$ | async) !== false"
+  >
+    @if (vaultState !== VaultStateEnum.Empty) {
+      <blocked-injection-banner></blocked-injection-banner>
+      <fill-assist-active-banner></fill-assist-active-banner>
+      <vault-at-risk-password-callout></vault-at-risk-password-callout>
+    }
+    <vault-organization-user-notifications></vault-organization-user-notifications>
+  </app-toolbar-vault>
+}
 <popup-page
+  *ngIf="!toolbarPopup"
   [collapseAboveScrollArea]="vfo1Enabled()"
   [hideOverflow]="showSkeletonsLoaders$ | async"
 >
