@@ -41,9 +41,15 @@ def inspect_candidate(probe, out, rect, site, ctx, origin):
     assert metrics['generatorFits'], metrics
     act('w.close()')
     site.bring_to_front()
+    # Exercise a second real layout: the page puts its submit button exactly
+    # where the prompt was in the screenshot. The prompt must yield the spot.
+    site.locator('form button').evaluate("b=>Object.assign(b.style,{position:'fixed',width:'240px',left:'50%',top:'12px',transform:'translateX(-50%)',margin:'0'})")
     site.locator('#username').click()
     from proof import inspect_inline, click_inline, wait_for_fill_completion
-    visible=inspect_inline(ctx, site, origin, prompt=True)['matchedUsers'][0]
+    shifted=inspect_inline(ctx, site, origin, prompt=True)
+    assert abs(shifted['bounds']['x']+shifted['bounds']['width']/2-site.evaluate('innerWidth')/2)>20, shifted
+    metrics['occupiedTopCenter']=shifted
+    visible=shifted['matchedUsers'][0]
     label='Northstar Studio' if visible=='alex@example.invalid' else 'Northstar Studio · Sandbox'
     click_inline(ctx, site, origin, 'Fill credentials for '+label)
     site.wait_for_function("email=>document.querySelector('#username').value===email && document.querySelector('#password').value.length>0",arg=visible)
