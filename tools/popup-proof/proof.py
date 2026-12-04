@@ -215,6 +215,16 @@ def capture(ctx, worker, probe, site_url, manifest, out):
     site.locator('#username').click()
     inline = inspect_inline(ctx, site, origin)
     screenshot(out/'inline.png')
+    # Crop the same X11 pixels to the editable field and menu, without redrawing the UI.
+    origin_xy = site.evaluate("""() => { const border=(outerWidth-innerWidth)/2;
+      return {x:screenX+border, y:screenY+outerHeight-innerHeight-border}; }""")
+    label=site.locator('label[for=username]').bounding_box()
+    menu=inline['bounds']
+    x=round(origin_xy['x']+min(label['x'],menu['x'])-14)
+    y=round(origin_xy['y']+label['y']-14)
+    width=round(origin_xy['x']+max(label['x']+label['width'],menu['x']+menu['width'])+14)-x
+    height=round(origin_xy['y']+menu['y']+menu['height']+14)-y
+    subprocess.run(['magick',out/'inline.png','-crop',f'{width}x{height}+{x}+{y}','+repage',out/'inline-field.png'],check=True)
     site.locator('h1').click()
     assert worker.evaluate('chrome.runtime.getContexts({contextTypes:["POPUP"]}).then(a=>a.length)') == 0
     worker.evaluate('chrome.action.openPopup()')
@@ -234,7 +244,11 @@ def capture(ctx, worker, probe, site_url, manifest, out):
     screenshot(out/'toolbar.png')
     crop = '{width}x{height}+{x}+{y}'.format(**rect)
     subprocess.run(['magick',out/'toolbar.png','-crop',crop,'+repage',out/'popup.png'],check=True)
-    return {'inline':inline, 'action':{**contexts[0], 'bounds':rect}, 'activeSite':site.url}
+    evidence = {'inline':inline, 'action':{**contexts[0], 'bounds':rect}, 'activeSite':site.url}
+    if manifest['name'].startswith('Vault Popup'):
+        from verify_workspace import inspect_candidate
+        evidence['workspace'] = inspect_candidate(probe, out, rect, site, ctx, origin)
+    return evidence
 
 
 def run():

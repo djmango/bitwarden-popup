@@ -1,0 +1,76 @@
+{
+  "inline": {
+    "frame": "chrome-extension://deiandgfcibanhpeajgklbjmolmejocg/overlay/menu-list.html",
+    "matchedUsers": ["alex@example.invalid", "qa@example.invalid"],
+    "bounds": {
+      "x": 415,
+      "y": 335,
+      "width": 370,
+      "height": 88
+    }
+  },
+  "action": {
+    "type": "POPUP",
+    "tabId": -1,
+    "url": "chrome-extension://deiandgfcibanhpeajgklbjmolmejocg/popup/index.html#/tabs/vault",
+    "bounds": {
+      "x": 488,
+      "y": 100,
+      "width": 600,
+      "height": 450
+    }
+  },
+  "activeSite": "http://studio.localhost:35839/",
+  "workspace": {
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 53
+    },
+    "list": {
+      "x": 0,
+      "y": 53,
+      "width": 246,
+      "height": 397
+    },
+    "details": {
+      "x": 246,
+      "y": 53,
+      "width": 354,
+      "height": 397
+    },
+    "row": {
+      "x": 6,
+      "y": 95,
+      "width": 233,
+      "height": 54
+    },
+    "horizontalOverflow": false,
+    "searchFocused": true,
+    "generatorBounds": {
+      "x": 174,
+      "y": 60,
+      "width": 338,
+      "height": 363,
+      "top": 60,
+      "right": 512,
+      "bottom": 423,
+      "left": 174
+    },
+    "generatorFits": true,
+    "inlineFill": true,
+    "toolbarFill": true
+  },
+  "packageSha256": "5bf5c4708c1c2ea1376e8052d2b2ad3d776a78c5b2f38695cf453eb1ad81c93f",
+  "extensionVersion": "2026.11.0",
+  "officialRehearsal": false,
+  "vaultwardenImageManifest": "bda2ee084beddcb179ca433a2c24a548205fef9d3807319e3d27aed02eeed3ce",
+  "chromium": "155.0.8059.79",
+  "pngSha256": {
+    "inline-field.png": "af06c52e206f1f75d3c6b91a61872cfde448d9eb799ef4badaf6b18525fafa7d",
+    "inline.png": "e13db7f5c90c490381869296c6cdaf6b801c203226430b43cb8309302596e4ed",
+    "popup.png": "7faae80a27501299f8178e08fba4b1134761c2d6b3e632d52c5ff215e417cdb3",
+    "toolbar.png": "2a4dc80d86ed39069e831044f35ea12ca7fb4ddde802090803b5be54c0388e10"
+  }
+}

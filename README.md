@@ -1,34 +1,32 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/bitwarden/brand/main/screenshots/apps-combo-logo.png" alt="Bitwarden" />
-</p>
-<p align="center">
-  <a href="https://github.com/bitwarden/clients/actions/workflows/build-browser.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/clients/actions/workflows/build-browser.yml/badge.svg?branch=main" alt="GitHub Workflow browser build on main" /></a>
-  <a href="https://github.com/bitwarden/clients/actions/workflows/build-cli.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/clients/actions/workflows/build-cli.yml/badge.svg?branch=main" alt="GitHub Workflow CLI build on main" /></a>
-  <a href="https://github.com/bitwarden/clients/actions/workflows/build-desktop.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/clients/actions/workflows/build-desktop.yml/badge.svg?branch=main" alt="GitHub Workflow desktop build on main" /></a>
-  <a href="https://github.com/bitwarden/clients/actions/workflows/build-web.yml?query=branch:main" target="_blank"><img src="https://github.com/bitwarden/clients/actions/workflows/build-web.yml/badge.svg?branch=main" alt="GitHub Workflow web build on main" /></a>
-</p>
+# Vault Popup
 
----
+An unofficial fork of the Bitwarden Chrome extension with a search-first toolbar inspired by the 1Password browser popup. It uses your Bitwarden account, not a 1Password account. It is not affiliated with either company.
 
-# Bitwarden Client Applications
+![The running toolbar showing two matching test logins and the selected login’s details](docs/vault-popup/popup.png)
 
-This repository houses all Bitwarden client applications except the mobile applications ([iOS](https://github.com/bitwarden/ios) | [android](https://github.com/bitwarden/android)).
+## Try it in Chrome
 
-Please refer to the [Clients section](https://contributing.bitwarden.com/getting-started/clients/) of the [Contributing Documentation](https://contributing.bitwarden.com/) for build instructions, recommended tooling, code style tips, and lots of other great information to get you started.
+1. Extract the built ZIP into a permanent folder. In `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`.
+2. Pin **Vault Popup** from Chrome’s extensions menu. Use a separate Chrome profile to try it without two password managers offering to fill the same field. The fork has its own extension storage; it won't copy a signed-in session from Bitwarden.
+3. Click its toolbar icon. Search has focus. The list starts with logins matching the current site if any exist; typing searches your vault. Use the arrow keys to switch items, or select one with the mouse. The right pane displays fields and the native Autofill action. The key button opens the generator; `+` creates an item. At narrow widths, selecting a row opens the detail view with a Back button.
 
-## Related projects:
+This is a sideloaded build, not a Chrome Web Store release. It does not receive official Bitwarden extension updates. To update, replace the files in the same folder with a verified newer build and click **Reload** on its Chrome extensions card. Prefer a test vault when evaluating a fork. Native messaging, biometric unlock, SSO integrations and passkeys were not qualified for this fork’s separate extension ID.
 
-- [bitwarden/server](https://github.com/bitwarden/server): The core infrastructure backend (API, database, Docker, etc).
-- [bitwarden/ios](https://github.com/bitwarden/ios): Bitwarden iOS Password Manager & Authenticator apps.
-- [bitwarden/android](https://github.com/bitwarden/android): Bitwarden Android Password Manager & Authenticator apps.
-- [bitwarden/directory-connector](https://github.com/bitwarden/directory-connector): A tool for syncing a directory (AD, LDAP, Azure, G Suite, Okta) to an organization.
+## Build and verify
 
-# We're Hiring!
+The base is [Bitwarden `browser-v2026.11.0`](https://github.com/bitwarden/clients/releases/tag/browser-v2026.11.0). From the repository root with Node 24 and npm:
 
-Interested in contributing in a big way? Consider joining our team! We're hiring for many positions. Please take a look at our [Careers page](https://bitwarden.com/careers/) to see what opportunities are [currently open](https://bitwarden.com/careers/#open-positions) as well as what it's like to work at Bitwarden.
+```sh
+npm ci
+npm run build:prod:chrome -w @bitwarden/browser
+```
 
-# Contribute
+`apps/browser/build/` is the unpacked extension. To make a ZIP and compare permissions, content-script declarations and CSP against the official OSS Chrome archive:
 
-Code contributions are welcome! Please commit any pull requests against the `main` branch. Learn more about how to contribute by reading the [Contributing Guidelines](https://contributing.bitwarden.com/contributing/). Check out the [Contributing Documentation](https://contributing.bitwarden.com/) for how to get started with your first contribution.
+```sh
+python3 tools/popup-proof/package.py Vault-Popup-Chrome.zip --compare /path/to/oss-dist-chrome-2026.11.0.zip
+```
 
-Security audits and feedback are welcome. Please open an issue or email us privately if the report is sensitive in nature. You can read our security policy in the [`SECURITY.md`](SECURITY.md) file.
+[Reproduce the screenshots and interaction checks](tools/popup-proof/README.md) using disposable local data. [Candidate evidence](docs/vault-popup/proof.json) · [Inline suggestions](docs/vault-popup/inline-field.png) · [Uncropped native action](docs/vault-popup/toolbar.png). The proof is tied to the SHA-256 of the tested ZIP, not just a commit or a screenshot.
+
+[Upstream project](README.upstream.md) · [License notices](LICENSE.txt). Bitwarden is a trademark or registered trademark of Bitwarden, Inc. 1Password is a trademark of its respective owner. No 1Password artwork or authentication UI is included.
