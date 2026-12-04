@@ -152,3 +152,93 @@
     }
   }
 }
+
+:host(autofill-inline-menu-list) .login-prompt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--suggestion-surface);
+  color: inherit;
+  font:
+    13px/1.25 system-ui,
+    sans-serif;
+  button {
+    color: inherit;
+    font: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  button:hover,
+  button:focus-visible {
+    background: var(--suggestion-highlight);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--suggestion-accent);
+    outline-offset: -3px;
+  }
+  .prompt-account {
+    display: flex;
+    align-items: center;
+    text-align: start;
+    gap: 10px;
+    min-width: 0;
+    width: 100%;
+    height: 48px;
+    padding: 4px 10px;
+  }
+  .prompt-key {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    color: var(--suggestion-accent);
+    background: var(--suggestion-highlight);
+    border-radius: 8px;
+  }
+  .prompt-key svg {
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
+  }
+  .prompt-details {
+    display: grid;
+    min-width: 0;
+    gap: 1px;
+  }
+  .prompt-details > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .prompt-details span {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+  .prompt-more {
+    width: 36px;
+    align-self: stretch;
+    border-inline-start: 1px solid var(--suggestion-highlight);
+  }
+  .prompt-more::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .prompt-more[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .prompt-choices {
+    grid-column: 1 / -1;
+    max-height: 54px;
+    overflow-y: auto;
+    border-top: 1px solid var(--suggestion-highlight);
+  }
+  .prompt-choices[hidden] {
+    display: none;
+  }
+}

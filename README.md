@@ -10,6 +10,10 @@ An unofficial fork of the Bitwarden Chrome extension with a search-first toolbar
 2. Pin **Vault Popup** from Chrome’s extensions menu. Use a separate Chrome profile to try it without two password managers offering to fill the same field. The fork has its own extension storage; it won't copy a signed-in session from Bitwarden.
 3. Click its toolbar icon. Search has focus. The list starts with logins matching the current site if any exist; typing searches your vault. Use the arrow keys to switch items, or select one with the mouse. The right pane displays fields and the native Autofill action. The key button opens the generator; `+` creates an item. At narrow widths, selecting a row opens the detail view with a Back button.
 
+On a login form, focusing the field shows the first matching account in a small prompt at the top of the page. Select it to fill, or use its chevron to choose another account. The prompt tries a different edge if page controls are in the way. If no safe position fits, the toolbar still works.
+
+![The running login prompt above the unobstructed email, password and submit controls](docs/vault-popup/inline-field.png)
+
 This is a sideloaded build, not a Chrome Web Store release. It does not receive official Bitwarden extension updates. To update, replace the files in the same folder with a verified newer build and click **Reload** on its Chrome extensions card. Prefer a test vault when evaluating a fork. Native messaging, biometric unlock, SSO integrations and passkeys were not qualified for this fork’s separate extension ID.
 
 ## Build and verify

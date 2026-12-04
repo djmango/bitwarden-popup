@@ -184,25 +184,56 @@ def screenshot(path):
     subprocess.run(['import','-window','root',str(path)], check=True)
 
 
-def inspect_inline(ctx, site, origin):
-    # The shipped list uses a closed shadow root inside an extension OOPIF.
-    # Read the browser's accessibility tree, not iframe.innerText (often blank).
+def inspect_inline(ctx, site, origin, prompt=False, expanded=False):
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         for frame in site.frames:
             if frame.url.split('?')[0] != origin + '/overlay/menu-list.html': continue
             session = ctx.new_cdp_session(frame)
             try:
-                names = {n.get('name',{}).get('value','') for n in session.send('Accessibility.getFullAXTree')['nodes']}
-                users = ['alex@example.invalid','qa@example.invalid']
-                if all(any(u in n for n in names) for u in users):
-                    bounds = frame.frame_element().bounding_box()
-                    if bounds and bounds['width'] > 100 and bounds['height'] > 40:
-                        return {'frame':frame.url.split('?')[0], 'matchedUsers':users, 'bounds':bounds}
+                nodes = session.send('Accessibility.getFullAXTree')['nodes']
+                names = {n.get('name',{}).get('value','') for n in nodes if not n.get('ignored')}
+                text = names | {n.get('description',{}).get('value','') for n in nodes if not n.get('ignored')}
+                users = [u for u in ['alex@example.invalid','qa@example.invalid'] if any(u in n for n in text)]
+                expected = 2 if not prompt or expanded else 1
+                if len(users) != expected or (prompt and 'Other options' not in names): continue
+                bounds = frame.frame_element().bounding_box()
+                if not bounds or bounds['width'] < 100 or bounds['height'] < 36: continue
+                target = site.locator('input, form button, label').all()
+                controls = [el.bounding_box() for el in target]
+                def overlap(a,b):
+                    def extent(p,k,size): return max(0, min(p[k]+p[size], b[k]+b[size]) - max(p[k],b[k]))
+                    return extent(a,'x','width') * extent(a,'y','height')
+                area = sum(overlap(bounds,b) for b in controls if b)
+                if prompt:
+                    if bounds['height'] > (106 if expanded else 52) or area != 0: continue
+                return {'frame':frame.url.split('?')[0], 'matchedUsers':users, 'bounds':bounds,
+                        'coveredControlArea':area, 'controls':controls}
             finally:
                 session.detach()
-        site.wait_for_timeout(120)
-    raise RuntimeError('No visible extension suggestions with both synthetic usernames')
+        site.wait_for_timeout(80) # OOPIF AX has no event for a stable cross-process frame box.
+    raise RuntimeError('Expected visible native extension accounts and unobstructed form. Last AX and geometry: '+str((locals().get('names'),locals().get('bounds'),locals().get('area'))))
+
+
+def wait_for_fill_completion(probe):
+    # Content clears its filling guard after inserting values. Do not destroy
+    # that document on the first value change while the guard is still held.
+    probe.wait_for_function("async()=> (await chrome.runtime.sendMessage({command:'checkIsFieldCurrentlyFilling'})) === false", polling=50)
+
+
+def click_inline(ctx, site, origin, label):
+    frame=next(f for f in site.frames if f.url.split('?')[0] == origin+'/overlay/menu-list.html')
+    session=ctx.new_cdp_session(frame)
+    try:
+        nodes=session.send('Accessibility.getFullAXTree')['nodes']
+        match=next(n for n in nodes if n.get('role',{}).get('value')=='button' and n.get('name',{}).get('value')==label)
+        model=session.send('DOM.getBoxModel',{'backendNodeId':match['backendDOMNodeId']})['model']['border']
+        x=(model[0]+model[4])/2; y=(model[1]+model[5])/2
+        session.send('Input.dispatchMouseEvent', {'type':'mouseMoved','x':x,'y':y})
+        for typ in ('mousePressed','mouseReleased'):
+            session.send('Input.dispatchMouseEvent',{'type':typ,'x':x,'y':y,'button':'left','clickCount':1})
+    finally:
+        session.detach()
 
 
 def capture(ctx, worker, probe, site_url, manifest, out):
@@ -213,18 +244,29 @@ def capture(ctx, worker, probe, site_url, manifest, out):
         if p not in (probe,site): p.close()
     site.bring_to_front()
     site.locator('#username').click()
-    inline = inspect_inline(ctx, site, origin)
+    prompt = manifest['name'].startswith('Vault Popup')
+    inline = inspect_inline(ctx, site, origin, prompt=prompt)
     screenshot(out/'inline.png')
     # Crop the same X11 pixels to the editable field and menu, without redrawing the UI.
     origin_xy = site.evaluate("""() => { const border=(outerWidth-innerWidth)/2;
       return {x:screenX+border, y:screenY+outerHeight-innerHeight-border}; }""")
-    label=site.locator('label[for=username]').bounding_box()
+    label=site.locator('main' if prompt else 'label[for=username]').bounding_box()
     menu=inline['bounds']
     x=round(origin_xy['x']+min(label['x'],menu['x'])-14)
-    y=round(origin_xy['y']+label['y']-14)
+    y=max(0,round(origin_xy['y']+min(label['y'],menu['y'])-10))
     width=round(origin_xy['x']+max(label['x']+label['width'],menu['x']+menu['width'])+14)-x
-    height=round(origin_xy['y']+menu['y']+menu['height']+14)-y
+    height=round(origin_xy['y']+max(label['y']+label['height'],menu['y']+menu['height'])+14)-y
     subprocess.run(['magick',out/'inline.png','-crop',f'{width}x{height}+{x}+{y}','+repage',out/'inline-field.png'],check=True)
+    if prompt:
+        click_inline(ctx, site, origin, 'Other options')
+        inline['expanded']=inspect_inline(ctx, site, origin, prompt=True, expanded=True)
+        assert not site.locator('#username').input_value(), 'Opening choices must not fill'
+        click_inline(ctx, site, origin, 'Fill credentials for Northstar Studio · Sandbox')
+        site.wait_for_function("document.querySelector('#username').value==='qa@example.invalid' && document.querySelector('#password').value.length>0")
+        inline['alternativeFill']=True
+        wait_for_fill_completion(probe)
+        site.reload()
+        site.wait_for_function("document.querySelector('#username').value==='' && document.querySelector('#password').value===''")
     site.locator('h1').click()
     assert worker.evaluate('chrome.runtime.getContexts({contextTypes:["POPUP"]}).then(a=>a.length)') == 0
     worker.evaluate('chrome.action.openPopup()')

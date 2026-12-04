@@ -168,6 +168,7 @@ export class OverlayBackground implements OverlayBackgroundInterface {
   private inlineMenuButtonPort: chrome.runtime.Port | null = null;
   private inlineMenuButtonMessageConnectorPort: chrome.runtime.Port | null = null;
   private inlineMenuListPort: chrome.runtime.Port | null = null;
+  private useLoginPrompt = false;
   private inlineMenuListMessageConnectorPort: chrome.runtime.Port | null = null;
   private inlineMenuCiphers: Map<string, CipherView> = new Map();
   private inlineMenuFido2Credentials: Set<string> = new Set();
@@ -553,8 +554,10 @@ export class OverlayBackground implements OverlayBackgroundInterface {
    */
   private async updateInlineMenuListCiphers(tab: chrome.tabs.Tab) {
     const ciphers = await this.getInlineMenuCipherData();
+    this.useLoginPrompt = this.canUseLoginPrompt(ciphers);
     this.postMessageToPort(this.inlineMenuListPort, {
       command: "updateAutofillInlineMenuListCiphers",
+      useLoginPrompt: this.useLoginPrompt,
       ciphers,
       showInlineMenuAccountCreation: this.shouldShowInlineMenuAccountCreation(),
       showPasskeysLabels: this.showPasskeysLabelsWithinInlineMenu,
@@ -2031,6 +2034,16 @@ export class OverlayBackground implements OverlayBackgroundInterface {
     };
   }
 
+  private canUseLoginPrompt(ciphers: InlineMenuCipherData[]) {
+    return (
+      this.focusedFieldData?.loginPromptDock !== undefined &&
+      this.focusedFieldData.inlineMenuFillType === CipherType.Login &&
+      !this.shouldShowInlineMenuAccountCreation() &&
+      ciphers.length > 0 &&
+      ciphers.every((c) => c.login && !c.login.passkey && !c.login.totpField)
+    );
+  }
+
   /**
    * Gets the position of the focused field and calculates the position
    * of the inline menu list based on the focused field's position and dimensions.
@@ -2067,6 +2080,35 @@ export class OverlayBackground implements OverlayBackgroundInterface {
       return {};
     }
 
+    const dock = this.focusedFieldData.loginPromptDock;
+    if (
+      this.useLoginPrompt &&
+      dock !== undefined &&
+      this.focusedFieldData.inlineMenuFillType === CipherType.Login &&
+      !this.isTotpFieldForCurrentField()
+    ) {
+      if (!dock) {
+        this.inlineMenuPosition.list = null;
+        return { clipPath: "inset(100%)", pointerEvents: "none" };
+      }
+      const list = {
+        top: dock.top + subFrameTopOffset,
+        left: dock.left + subFrameLeftOffset,
+        width: dock.width,
+        height: this.inlineMenuPosition.list?.height ?? 0,
+      };
+      this.inlineMenuPosition.list = list;
+      return {
+        top: `${list.top}px`,
+        left: `${list.left}px`,
+        width: `${list.width}px`,
+        minWidth: "0px",
+        boxSizing: "border-box",
+        borderRadius: "10px",
+        clipPath: "none",
+        pointerEvents: "auto",
+      };
+    }
     const list = {
       top: Math.round(top + height + subFrameTopOffset),
       left: Math.round(left + subFrameLeftOffset),
@@ -2243,6 +2285,7 @@ export class OverlayBackground implements OverlayBackgroundInterface {
    * is shown after a field is filled with a generated password.
    */
   private showSaveLoginInlineMenuList() {
+    this.useLoginPrompt = false;
     this.postMessageToPort(this.inlineMenuListPort, { command: "showSaveLoginInlineMenuList" });
   }
 
@@ -2709,6 +2752,7 @@ export class OverlayBackground implements OverlayBackgroundInterface {
         "newLogin",
         "noItemsToShow",
         "opensInANewWindow",
+        "otherOptions",
         "passkeys",
         "passwordRegenerated",
         "passwords",
@@ -3553,6 +3597,14 @@ export class OverlayBackground implements OverlayBackgroundInterface {
       `overlay/menu-${isInlineMenuListPort ? "list" : "button"}.css`,
     );
     const extensionOrigin = iframeUrl ? new URL(iframeUrl).origin : null;
+    const ciphers = isInlineMenuListPort ? await this.getInlineMenuCipherData() : null;
+    if (ciphers) {
+      this.useLoginPrompt =
+        authStatus === AuthenticationStatus.Unlocked &&
+        !showSaveLoginMenu &&
+        !showInlineMenuPasswordGenerator &&
+        this.canUseLoginPrompt(ciphers);
+    }
 
     this.postMessageToPort(port, {
       command: `initAutofillInlineMenu${isInlineMenuListPort ? "List" : "Button"}`,
@@ -3561,10 +3613,11 @@ export class OverlayBackground implements OverlayBackgroundInterface {
         isInlineMenuListPort ? "bitwardenVault" : "bitwardenOverlayButton",
       ),
       styleSheetUrl,
+      useLoginPrompt: this.useLoginPrompt,
       showAnimations: await firstValueFrom(this.autofillService.enableInlineMenuAnimation$),
       theme: await firstValueFrom(this.themeStateService.selectedTheme$),
       translations: this.getInlineMenuTranslations(),
-      ciphers: isInlineMenuListPort ? await this.getInlineMenuCipherData() : null,
+      ciphers,
       portKey: this.portKeyForTab[port.sender.tab.id],
       portName: isInlineMenuListPort
         ? AutofillOverlayPort.ListMessageConnector

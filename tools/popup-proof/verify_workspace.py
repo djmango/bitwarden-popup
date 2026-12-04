@@ -42,25 +42,14 @@ def inspect_candidate(probe, out, rect, site, ctx, origin):
     act('w.close()')
     site.bring_to_front()
     site.locator('#username').click()
-    from proof import inspect_inline
-    inline=inspect_inline(ctx, site, origin)
-    # The iframe is the extension's genuine menu, not page-controlled HTML.
-    frame=next(f for f in site.frames if f.url.split('?')[0] == inline['frame'])
-    session=ctx.new_cdp_session(frame)
-    try:
-        nodes=session.send('Accessibility.getFullAXTree')['nodes']
-        match=next(n for n in nodes if n.get('role',{}).get('value')=='button' and n.get('name',{}).get('value','')=='Fill credentials for Northstar Studio')
-        model=session.send('DOM.getBoxModel',{'backendNodeId':match['backendDOMNodeId']})['model']['border']
-        x=(model[0]+model[4])/2; y=(model[1]+model[5])/2
-        # Coordinate space of the OOPIF is local to that frame.
-        session.send('Input.dispatchMouseEvent', {'type':'mouseMoved','x':x,'y':y})
-        for typ in ('mousePressed','mouseReleased'):
-            session.send('Input.dispatchMouseEvent',{'type':typ,'x':x,'y':y,'button':'left','clickCount':1})
-    finally:
-        session.detach()
-    site.wait_for_function("document.querySelector('#username').value==='alex@example.invalid' && document.querySelector('input[type=password]').value.length>0")
+    from proof import inspect_inline, click_inline, wait_for_fill_completion
+    visible=inspect_inline(ctx, site, origin, prompt=True)['matchedUsers'][0]
+    label='Northstar Studio' if visible=='alex@example.invalid' else 'Northstar Studio · Sandbox'
+    click_inline(ctx, site, origin, 'Fill credentials for '+label)
+    site.wait_for_function("email=>document.querySelector('#username').value===email && document.querySelector('#password').value.length>0",arg=visible)
     metrics['inlineFill']=True
-    # A second choice through the anchored toolbar must fill a different login.
+    # The unchanged toolbar also fills an explicitly selected login.
+    wait_for_fill_completion(probe)
     site.reload()
     site.wait_for_function("document.querySelector('#username').value==='' && document.querySelector('input[type=password]').value===''")
     worker=next(w for w in ctx.service_workers if w.url.startswith(origin+'/'))

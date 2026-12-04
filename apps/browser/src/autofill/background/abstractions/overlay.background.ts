@@ -37,6 +37,7 @@ export type UpdateOverlayCiphersParams = {
 };
 
 export type FocusedFieldData = {
+  loginPromptDock?: { top: number; left: number; width: number } | null;
   focusedFieldStyles: Partial<CSSStyleDeclaration>;
   focusedFieldRects: Partial<DOMRect>;
   inlineMenuFillType?: InlineMenuFillType;

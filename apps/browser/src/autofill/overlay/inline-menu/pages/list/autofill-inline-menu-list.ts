@@ -75,6 +75,7 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
   private authStatus: AuthenticationStatus = AuthenticationStatus.Locked;
   private isInitialized = false;
   private useLitComponents = false;
+  private useLoginPrompt = false;
   private theme: Theme = ThemeTypes.Light;
   private litHost?: HTMLDivElement;
   private litCipherListScrollElement?: HTMLElement;
@@ -131,6 +132,7 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
     this.inlineMenuFillType = inlineMenuFillType;
     this.showPasskeysLabels = showPasskeysLabels;
     this.useLitComponents = useLitComponents;
+    this.useLoginPrompt = !!message.useLoginPrompt;
     if (useLitComponents) {
       this.theme = resolveTheme(theme);
     }
@@ -655,8 +657,10 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
    */
   private updateListItems({
     ciphers = [],
+    useLoginPrompt = this.useLoginPrompt,
     showInlineMenuAccountCreation = false,
   }: UpdateAutofillInlineMenuListCiphersParams) {
+    this.useLoginPrompt = useLoginPrompt;
     if (this.isPasskeyAuthInProgress) {
       return;
     }
@@ -668,6 +672,16 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
 
     if (!this.ciphers?.length) {
       this.buildNoResultsInlineMenuList();
+      return;
+    }
+
+    if (
+      this.useLoginPrompt &&
+      this.isFilledByLoginCipher() &&
+      !showInlineMenuAccountCreation &&
+      this.ciphers.every((c) => c.login && !c.login.passkey && !c.login.totpField)
+    ) {
+      this.buildLoginPrompt();
       return;
     }
 
@@ -695,6 +709,92 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
     this.inlineMenuListContainer.appendChild(addNewLoginButtonContainer);
     this.inlineMenuListContainer.classList.add("inline-menu-list-container--with-new-item-button");
     this.newItemButtonElement!.addEventListener(EVENTS.KEYUP, this.handleNewItemButtonKeyUpEvent);
+  }
+
+  // Use the same trusted-click handler as the standard list. The page only
+  // receives geometry; account names never leave the extension-owned frame.
+  private buildLoginPrompt() {
+    const group = document.createElement("div");
+    group.className = "login-prompt";
+    const primary = this.promptAccount(this.ciphers[0]);
+    group.append(primary);
+    if (this.ciphers.length > 1) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "prompt-more";
+      const label = this.getTranslation("otherOptions");
+      more.setAttribute("aria-label", label);
+      more.title = label;
+      more.setAttribute("aria-expanded", "false");
+      const choices = document.createElement("div");
+      choices.className = "prompt-choices";
+      choices.hidden = true;
+      more.addEventListener("click", () => {
+        if (!choices.childElementCount) {
+          choices.append(...this.ciphers.slice(1).map((c) => this.promptAccount(c)));
+        }
+        choices.hidden = !choices.hidden;
+        more.setAttribute("aria-expanded", String(!choices.hidden));
+        if (!choices.hidden) {
+          choices.querySelector("button")?.focus();
+        }
+      });
+      // Tab leaves the extension at its edges; within the prompt, reach the
+      // disclosure and alternate accounts without moving page focus.
+      group.addEventListener("keydown", (event) => {
+        if (!(event.target instanceof HTMLButtonElement)) {
+          return;
+        }
+        const buttons = [
+          primary,
+          more,
+          ...Array.from(choices.querySelectorAll("button")).filter(() => !choices.hidden),
+        ];
+        const i = buttons.indexOf(event.target);
+        const delta =
+          event.key === "Tab"
+            ? event.shiftKey
+              ? -1
+              : 1
+            : ["ArrowDown", "ArrowRight"].includes(event.key)
+              ? 1
+              : ["ArrowUp", "ArrowLeft"].includes(event.key)
+                ? -1
+                : 0;
+        if (delta && buttons[i + delta]) {
+          event.preventDefault();
+          event.stopPropagation();
+          buttons[i + delta].focus();
+        }
+      });
+      group.append(more, choices);
+    }
+    this.inlineMenuListContainer.append(group);
+  }
+
+  private promptAccount(cipher: InlineMenuCipherData) {
+    const fill = document.createElement("button");
+    fill.type = "button";
+    fill.className = "prompt-account inline-menu-list-action";
+    fill.setAttribute("aria-label", `${this.getTranslation("fillCredentialsFor")} ${cipher.name}`);
+    this.addFillCipherElementAriaDescription(fill, cipher);
+    const glyph = document.createElement("span");
+    glyph.className = "prompt-key";
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.append(buildSvgDomElement(keyIcon));
+    const details = document.createElement("span");
+    details.className = "prompt-details";
+    const name = document.createElement("strong");
+    name.textContent = cipher.name;
+    details.append(name);
+    if (cipher.login?.username && cipher.login.username !== cipher.name) {
+      const username = document.createElement("span");
+      username.textContent = cipher.login.username;
+      details.append(username);
+    }
+    fill.append(glyph, details);
+    fill.addEventListener(EVENTS.CLICK, this.handleFillCipherClickEvent(cipher));
+    return fill;
   }
 
   private renderLitCipherList() {

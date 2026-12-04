@@ -12,6 +12,8 @@ import {
 import { AutofillTargetingRuleType } from "@bitwarden/common/autofill/types";
 import { CipherType } from "@bitwarden/common/vault/enums";
 
+import { loginPromptDock } from "./login-prompt-dock";
+
 import { ModifyLoginCipherFormData } from "../background/abstractions/overlay-notifications.background";
 import {
   FocusedFieldData,
@@ -1088,6 +1090,9 @@ export class AutofillOverlayContentService implements AutofillOverlayContentServ
     const autofillFieldData = this.formFieldElements.get(formFieldElement);
 
     this.focusedFieldData = {
+      ...(autofillFieldData?.inlineMenuFillType === CipherType.Login && {
+        loginPromptDock: this.findLoginPromptDock(formFieldElement),
+      }),
       focusedFieldStyles: { paddingRight, paddingLeft },
       focusedFieldRects: { width, height, top, left },
       inlineMenuFillType: autofillFieldData?.inlineMenuFillType,
@@ -1109,6 +1114,24 @@ export class AutofillOverlayContentService implements AutofillOverlayContentServ
       focusedFieldData: this.focusedFieldData,
       allFieldsRect,
     });
+  }
+
+  private findLoginPromptDock(field: Element) {
+    const view = globalThis.visualViewport;
+    const root = field.getRootNode();
+    const controls = new Set<Element>([
+      field,
+      ...document.querySelectorAll(
+        'input:not([type="hidden"]), select, textarea, button, label, a[href], [role="button"], [contenteditable="true"], iframe',
+      ),
+    ]);
+    if (root instanceof ShadowRoot) {
+      controls.add(root.host);
+    }
+    const boxes = Array.from(controls, (el) => el.getBoundingClientRect()).filter(
+      (r) => r.width && r.height,
+    );
+    return loginPromptDock(view?.width ?? innerWidth, view?.height ?? innerHeight, boxes);
   }
 
   /**

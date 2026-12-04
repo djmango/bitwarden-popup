@@ -6,6 +6,7 @@ import { InlineMenuFillType } from "../../../enums/autofill-overlay.enum";
 type AutofillInlineMenuListMessage = { command: string };
 
 export type UpdateAutofillInlineMenuListCiphersParams = {
+  useLoginPrompt?: boolean;
   ciphers: InlineMenuCipherData[];
   showInlineMenuAccountCreation?: boolean;
 };
@@ -32,6 +33,7 @@ export type InitAutofillInlineMenuListMessage = AutofillInlineMenuListMessage & 
   showSaveLoginMenu?: boolean;
   showAnimations?: boolean;
   useLitComponents?: boolean;
+  useLoginPrompt?: boolean;
 };
 
 export type AutofillInlineMenuListWindowMessageHandlers = {
