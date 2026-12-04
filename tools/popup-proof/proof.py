@@ -99,13 +99,17 @@ for attempt in (lambda: socket.socket().connect(('127.0.0.1', 443)),
         except subprocess.TimeoutExpired: server.kill(); server.wait()
     stack.callback(stop)
     local = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=str(cert))))
-    for _ in range(100):
+    startup_deadline=time.monotonic()+45
+    reason='no response'
+    while time.monotonic()<startup_deadline:
         if server.poll() is not None: raise RuntimeError(f'Vaultwarden exited: {server.returncode}')
         try:
             with local.open(vault + '/alive', timeout=1) as r:
                 if r.status == 200: break
-        except OSError: time.sleep(.1)
-    else: raise RuntimeError('Local Vaultwarden failed readiness check')
+        except OSError as exc:
+            reason=str(exc)
+            time.sleep(.1) # HTTPS readiness is the condition; the server has no external readiness event.
+    else: raise RuntimeError('Local Vaultwarden /alive failed: '+reason)
     launch = tmp / 'browser'
     launch.write_text('#!/bin/sh\nexec ' + shlex.join([str(guard),str(vport),str(sport),'--',chromium]) + ' "$@"\n')
     launch.chmod(0o700)
@@ -261,12 +265,6 @@ def capture(ctx, worker, probe, site_url, manifest, out):
         click_inline(ctx, site, origin, 'Other options')
         inline['expanded']=inspect_inline(ctx, site, origin, prompt=True, expanded=True)
         assert not site.locator('#username').input_value(), 'Opening choices must not fill'
-        click_inline(ctx, site, origin, 'Fill credentials for Northstar Studio · Sandbox')
-        site.wait_for_function("document.querySelector('#username').value==='qa@example.invalid' && document.querySelector('#password').value.length>0")
-        inline['alternativeFill']=True
-        wait_for_fill_completion(probe)
-        site.reload()
-        site.wait_for_function("document.querySelector('#username').value==='' && document.querySelector('#password').value===''")
     site.locator('h1').click()
     assert worker.evaluate('chrome.runtime.getContexts({contextTypes:["POPUP"]}).then(a=>a.length)') == 0
     worker.evaluate('chrome.action.openPopup()')
@@ -312,6 +310,24 @@ def run():
         print('Imported 4 synthetic logins through local Vaultwarden.', flush=True)
         probe = login(ctx,w.url.rsplit('/',1)[0],manifest,vault,secret)
         proof = capture(ctx,w,probe,url,manifest,a.out)
+        # Exercise the alternate from an independent, pristine vault and browser.
+        # The first fill changes last-used ordering; neither choice test should
+        # depend on side effects of selecting the other account.
+        if manifest['name'].startswith('Vault Popup'):
+            with tempfile.TemporaryDirectory(prefix='popup-alternate-') as other, contextlib.ExitStack() as clean:
+                cx,sw,vu,su,m=bootstrap(pw,clean,Path(other),cache,package,a.chromium)
+                pw2=secrets.token_urlsafe(28)
+                seed(cx,vu,su,pw2)
+                origin=sw.url.rsplit('/',1)[0]
+                companion=login(cx,origin,m,vu,pw2)
+                page=cx.new_page(); page.goto(su); page.bring_to_front(); page.locator('#username').click()
+                inspect_inline(cx,page,origin,prompt=True)
+                click_inline(cx,page,origin,'Other options')
+                inspect_inline(cx,page,origin,prompt=True,expanded=True)
+                click_inline(cx,page,origin,'Fill credentials for Northstar Studio · Sandbox')
+                page.wait_for_function("document.querySelector('#username').value==='qa@example.invalid' && document.querySelector('#password').value.length>0")
+                wait_for_fill_completion(companion)
+                proof['inline']['alternativeFill']=True
         proof.update(packageSha256=digest, extensionVersion=manifest['version'], officialRehearsal=digest==OFFICIAL,
                      vaultwardenImageManifest=MANIFEST, chromium=ctx.browser.version,
                      pngSha256={p.name:sha(p) for p in sorted(a.out.glob('*.png'))})

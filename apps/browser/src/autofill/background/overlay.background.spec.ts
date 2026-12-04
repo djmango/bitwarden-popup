@@ -1209,6 +1209,7 @@ describe("OverlayBackground", () => {
 
       expect(listPortSpy.postMessage).toHaveBeenCalledWith({
         command: "updateAutofillInlineMenuListCiphers",
+        useLoginPrompt: false,
         showInlineMenuAccountCreation: false,
         showPasskeysLabels: false,
         focusedFieldHasValue: false,
@@ -1275,6 +1276,7 @@ describe("OverlayBackground", () => {
         expect(listPortSpy.postMessage).toHaveBeenLastCalledWith(
           expect.objectContaining({
             command: "updateAutofillInlineMenuListCiphers",
+            useLoginPrompt: false,
             showInlineMenuAccountCreation: expectedShowInlineMenuAccountCreation,
             ciphers: expect.arrayContaining([
               expect.objectContaining({
@@ -1303,6 +1305,7 @@ describe("OverlayBackground", () => {
 
       expect(listPortSpy.postMessage).toHaveBeenCalledWith({
         command: "updateAutofillInlineMenuListCiphers",
+        useLoginPrompt: false,
         showInlineMenuAccountCreation: false,
         showPasskeysLabels: false,
         focusedFieldHasValue: false,
@@ -1341,6 +1344,7 @@ describe("OverlayBackground", () => {
 
         expect(listPortSpy.postMessage).toHaveBeenCalledWith({
           command: "updateAutofillInlineMenuListCiphers",
+          useLoginPrompt: false,
           showInlineMenuAccountCreation: true,
           showPasskeysLabels: false,
           focusedFieldHasValue: false,
@@ -1382,6 +1386,7 @@ describe("OverlayBackground", () => {
 
         expect(listPortSpy.postMessage).toHaveBeenCalledWith({
           command: "updateAutofillInlineMenuListCiphers",
+          useLoginPrompt: false,
           showInlineMenuAccountCreation: true,
           showPasskeysLabels: false,
           focusedFieldHasValue: false,
@@ -1454,6 +1459,7 @@ describe("OverlayBackground", () => {
 
         expect(listPortSpy.postMessage).toHaveBeenCalledWith({
           command: "updateAutofillInlineMenuListCiphers",
+          useLoginPrompt: false,
           showInlineMenuAccountCreation: true,
           showPasskeysLabels: false,
           focusedFieldHasValue: false,
@@ -1494,6 +1500,7 @@ describe("OverlayBackground", () => {
 
         expect(listPortSpy.postMessage).toHaveBeenCalledWith({
           command: "updateAutofillInlineMenuListCiphers",
+          useLoginPrompt: false,
           showInlineMenuAccountCreation: true,
           showPasskeysLabels: false,
           focusedFieldHasValue: false,
@@ -1522,6 +1529,7 @@ describe("OverlayBackground", () => {
 
       expect(listPortSpy.postMessage).toHaveBeenCalledWith({
         command: "updateAutofillInlineMenuListCiphers",
+        useLoginPrompt: false,
         ciphers: [
           {
             id: "inline-menu-cipher-0",
@@ -1611,6 +1619,7 @@ describe("OverlayBackground", () => {
 
       expect(listPortSpy.postMessage).toHaveBeenCalledWith({
         command: "updateAutofillInlineMenuListCiphers",
+        useLoginPrompt: false,
         ciphers: [
           {
             id: "inline-menu-cipher-0",
@@ -1678,6 +1687,7 @@ describe("OverlayBackground", () => {
 
       expect(listPortSpy.postMessage).toHaveBeenCalledWith({
         command: "updateAutofillInlineMenuListCiphers",
+        useLoginPrompt: false,
         ciphers: [
           {
             id: "inline-menu-cipher-0",
@@ -2358,6 +2368,7 @@ describe("OverlayBackground", () => {
 
         expect(listPortSpy.postMessage).toHaveBeenCalledWith({
           command: "updateAutofillInlineMenuListCiphers",
+          useLoginPrompt: false,
           ciphers: [],
           showInlineMenuAccountCreation: true,
           showPasskeysLabels: false,
