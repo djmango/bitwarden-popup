@@ -15,10 +15,8 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { of } from "rxjs";
 
 import { JslibModule } from "@bitwarden/angular/jslib.module";
-import { BitwardenLogo, BitwardenLogoBeta } from "@bitwarden/assets/svg";
 import { FeatureFlag } from "@bitwarden/common/enums/feature-flag.enum";
 import { ConfigService } from "@bitwarden/common/platform/abstractions/config/config.service";
-import { flagEnabled } from "@bitwarden/common/platform/misc/flags";
 import {
   AsyncActionsModule,
   ButtonType,
@@ -28,13 +26,13 @@ import {
   ScrollCollapseService,
   ScrollLayoutService,
   settledHeight,
-  SvgModule,
   TypographyModule,
 } from "@bitwarden/components";
 
 import { PopupRouterCacheService } from "../view-cache/popup-router-cache.service";
 
 import { PopupPageComponent } from "./popup-page.component";
+import { PopupProductNameComponent } from "./popup-product-name.component";
 
 @Component({
   selector: "popup-header",
@@ -45,7 +43,7 @@ import { PopupPageComponent } from "./popup-page.component";
     IconButtonModule,
     JslibModule,
     AsyncActionsModule,
-    SvgModule,
+    PopupProductNameComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,8 +73,6 @@ export class PopupHeaderComponent {
     this.configService?.getFeatureFlag$(FeatureFlag.VFO1Foundation) ?? of(false),
     { initialValue: false },
   );
-
-  protected readonly logo = flagEnabled("prereleaseBuild") ? BitwardenLogoBeta : BitwardenLogo;
 
   /**
    * Background treatment of the page title bar.

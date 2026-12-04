@@ -40,11 +40,7 @@
           @if (titleBarSuppressed()) {
             <ng-container *ngTemplateOutlet="backButtonSlot"></ng-container>
           }
-          <bit-svg
-            class="tw-block tw-w-[120px] [&_path]:tw-fill-fg-nav"
-            [content]="logo"
-            [ariaLabel]="'appLogoLabel' | i18n"
-          ></bit-svg>
+          <popup-product-name />
         </div>
         <div class="tw-inline-flex tw-items-center tw-gap-2">
           <ng-container *ngTemplateOutlet="endSlot"></ng-container>
