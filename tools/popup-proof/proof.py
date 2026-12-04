@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+import argparse
+import base64
+import contextlib
+import http.server
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import shutil
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+import zipfile
+
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
+from prepare import MANIFEST, OFFICIAL, ZIP, sha
+
+HERE = Path(__file__).resolve().parent
+EMAIL = 'demo@example.invalid'
+
+
+class Demo(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path != '/':
+            self.send_error(404)
+            return
+        data = (HERE / 'site.html').read_bytes()
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+
+def bootstrap(pw, stack, tmp, cache, package, chromium):
+    ext = tmp / 'extension'
+    with zipfile.ZipFile(package) as z:
+        if 'manifest.json' not in z.namelist():
+            raise ValueError('Expected manifest.json at ZIP root')
+        for info in z.infolist():
+            if not (ext / info.filename).resolve().is_relative_to(ext):
+                raise ValueError('Unsafe extension ZIP path')
+        z.extractall(ext)
+    manifest = json.loads((ext / 'manifest.json').read_text())
+    guard = tmp / 'net-guard'
+    subprocess.run(['cc', '-O2', '-Wall', '-Werror', HERE / 'net-guard.c', '-o', guard], check=True)
+    # Fail closed if the kernel or its headers cannot enforce both restrictions.
+    check = """import errno, socket
+for attempt in (lambda: socket.socket().connect(('127.0.0.1', 443)),
+                lambda: socket.socket(socket.AF_INET, socket.SOCK_DGRAM)):
+    try: attempt()
+    except OSError as exc:
+        if exc.errno != errno.EACCES: raise
+    else: raise RuntimeError('Network guard is not enforced')
+"""
+    subprocess.run([guard, '--', sys.executable, '-c', check], check=True)
+    site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Demo)
+    stack.callback(site.server_close)
+    threading.Thread(target=site.serve_forever, daemon=True).start()
+    stack.callback(site.shutdown)
+    vport, sport = free_port(), site.server_port
+    vault, url = f'https://127.0.0.1:{vport}', f'http://studio.localhost:{sport}'
+    cert, key = tmp/'cert.pem', tmp/'key.pem'
+    subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1','-keyout',key,'-out',cert],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    public = subprocess.check_output(['openssl','pkey','-in',key,'-pubout','-outform','der'])
+    spki = base64.b64encode(hashlib.sha256(public).digest()).decode()
+    # Keep all user profile, db, cache, config and XDG state out of the caller's home.
+    env = {k:os.environ[k] for k in ('PATH','DISPLAY','XAUTHORITY','LD_LIBRARY_PATH','FONTCONFIG_PATH','FONTCONFIG_FILE','LOCALE_ARCHIVE') if k in os.environ}
+    env.update(HOME=str(tmp), TMPDIR=str(tmp), LANG='en_US.UTF-8')
+    data = tmp / 'server-data'; data.mkdir()
+    server = subprocess.Popen([guard, '--', cache/'image/vaultwarden'], cwd=tmp, env={**env,
+        'DATA_FOLDER':str(data), 'WEB_VAULT_FOLDER':str(cache/'image/web-vault'),
+        'ROCKET_ADDRESS':'127.0.0.1','ROCKET_PORT':str(vport),'DOMAIN':vault,
+        'ROCKET_TLS':'{certs='+json.dumps(str(cert))+',key='+json.dumps(str(key))+'}',
+        'SIGNUPS_ALLOWED':'true','SIGNUPS_VERIFY':'false','DISABLE_ICON_DOWNLOAD':'true',
+        'PUSH_ENABLED':'false','LOG_LEVEL':'warn'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    def stop():
+        server.terminate()
+        try: server.wait(5)
+        except subprocess.TimeoutExpired: server.kill(); server.wait()
+    stack.callback(stop)
+    local = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=str(cert))))
+    for _ in range(100):
+        if server.poll() is not None: raise RuntimeError(f'Vaultwarden exited: {server.returncode}')
+        try:
+            with local.open(vault + '/alive', timeout=1) as r:
+                if r.status == 200: break
+        except OSError: time.sleep(.1)
+    else: raise RuntimeError('Local Vaultwarden failed readiness check')
+    launch = tmp / 'browser'
+    launch.write_text('#!/bin/sh\nexec ' + shlex.join([str(guard),str(vport),str(sport),'--',chromium]) + ' "$@"\n')
+    launch.chmod(0o700)
+    ctx = pw.chromium.launch_persistent_context(str(tmp/'profile'), executable_path=str(launch), env=env,
+        headless=False, no_viewport=True, ignore_default_args=['--disable-extensions','--enable-automation'],
+        args=['--no-sandbox','--test-type','--no-first-run','--no-default-browser-check','--disable-sync','--disable-quic',
+            '--disable-background-networking','--window-size=1200,900','--window-position=20,20','--force-device-scale-factor=1', f'--ignore-certificate-errors-spki-list={spki}',
+            '--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=<-loopback>;127.0.0.1;studio.localhost',
+            '--host-resolver-rules=MAP studio.localhost 127.0.0.1, EXCLUDE 127.0.0.1, MAP * ~NOTFOUND',
+            f'--disable-extensions-except={ext}', f'--load-extension={ext}'])
+    stack.callback(ctx.close)
+    ctx.set_default_timeout(15000)
+    worker = next(iter(ctx.service_workers),None) or ctx.wait_for_event('serviceworker')
+    assert worker.url.startswith('chrome-extension://')
+    return ctx, worker, vault, url, manifest
+
+
+def button(page, name):
+    return page.get_by_role('button', name=name, exact=True)
+
+
+def seed(ctx, vault, site_url, secret):
+    # All writes go through the unmodified web vault's signup and import UI.
+    web = ctx.new_page()
+    web.goto(vault + '/#/register')
+    web.locator('input[type=email]').fill(EMAIL)
+    web.locator('#register-start_form_input_name').fill('Studio Demo')
+    button(web, 'Continue').click()
+    web.locator('#input-password-form_check-for-breaches').uncheck()
+    web.locator('#input-password-form_new-password').fill(secret)
+    web.locator('#input-password-form_new-password-confirm').fill(secret)
+    button(web, 'Create account').click()
+    web.get_by_text('Add it later', exact=True).click()
+    web.get_by_text('Skip to web app', exact=True).click()
+    button(web, 'Skip').click()
+    web.get_by_text('Import passwords', exact=True).click()
+    fmt = web.locator('input[id$=search]').last
+    fmt.fill('Bitwarden')
+    web.get_by_text('Bitwarden (csv)', exact=True).click()
+    data = (HERE / 'logins.csv').read_text().replace('{{SITE}}', site_url)
+    data = re.sub(r'{{RANDOM}}', lambda _: secrets.token_urlsafe(18), data)
+    web.locator('input[type=file]').set_input_files({'name':'examples.csv', 'mimeType':'text/csv', 'buffer':data.encode()})
+    button(web, 'Import').click()
+    web.get_by_text('A total of 4 items were imported.', exact=True).wait_for()
+    web.close()
+
+
+def login(ctx, origin, manifest, vault, secret):
+    # An extension tab is used for SETUP ONLY. Never screenshot this document.
+    probe = ctx.new_page()
+    probe.goto(origin + '/' + manifest['action']['default_popup'])
+    probe.get_by_text('Log in', exact=True).click()
+    button(probe, 'bitwarden.com').click()
+    probe.get_by_text(re.compile('self-hosted', re.I)).last.click()
+    probe.locator('#self_hosted_env_settings_form_input_base_url').fill(vault)
+    button(probe, 'Save').click()
+    button(probe, 'self-hosted').wait_for()
+    probe.locator('#email').fill(EMAIL)
+    button(probe, 'Continue').click()
+    probe.locator('#masterPassword').fill(secret)
+    button(probe, 'Log in').click()
+    probe.wait_for_function("() => document.location.hash.includes('/vault')")
+    banner = probe.get_by_text('Welcome to your vault!', exact=True)
+    try:
+        banner.wait_for(timeout=2500)
+    except PlaywrightTimeout:
+        pass  # Redesigned packages need not include this onboarding callout.
+    else:
+        if button(probe, 'Close').count() == 1:
+            button(probe, 'Close').click()
+            banner.wait_for(state='hidden')
+    return probe
+
+
+def screenshot(path):
+    subprocess.run(['import','-window','root',str(path)], check=True)
+
+
+def inspect_inline(ctx, site, origin):
+    # The shipped list uses a closed shadow root inside an extension OOPIF.
+    # Read the browser's accessibility tree, not iframe.innerText (often blank).
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        for frame in site.frames:
+            if frame.url.split('?')[0] != origin + '/overlay/menu-list.html': continue
+            session = ctx.new_cdp_session(frame)
+            try:
+                names = {n.get('name',{}).get('value','') for n in session.send('Accessibility.getFullAXTree')['nodes']}
+                users = ['alex@example.invalid','qa@example.invalid']
+                if all(any(u in n for n in names) for u in users):
+                    bounds = frame.frame_element().bounding_box()
+                    if bounds and bounds['width'] > 100 and bounds['height'] > 40:
+                        return {'frame':frame.url.split('?')[0], 'matchedUsers':users, 'bounds':bounds}
+            finally:
+                session.detach()
+        site.wait_for_timeout(120)
+    raise RuntimeError('No visible extension suggestions with both synthetic usernames')
+
+
+def capture(ctx, worker, probe, site_url, manifest, out):
+    origin = worker.url.rsplit('/',1)[0]
+    site = ctx.new_page()
+    site.goto(site_url)
+    for p in list(ctx.pages):
+        if p not in (probe,site): p.close()
+    site.bring_to_front()
+    site.locator('#username').click()
+    inline = inspect_inline(ctx, site, origin)
+    screenshot(out/'inline.png')
+    site.locator('h1').click()
+    assert worker.evaluate('chrome.runtime.getContexts({contextTypes:["POPUP"]}).then(a=>a.length)') == 0
+    worker.evaluate('chrome.action.openPopup()')
+    view = 'chrome.extension.getViews({type:"popup"})[0]'
+    probe.wait_for_function('()=>{const v='+view+';return v && ["alex@example.invalid","qa@example.invalid"].every(x=>v.document.body?.innerText.includes(x)) && v.innerWidth>100 && v.innerHeight>150}')
+    dimensions = '()=>{const v='+view+';return {x:v.screenX,y:v.screenY,width:v.innerWidth,height:v.innerHeight}}'
+    # Chrome initially animates the anchored bubble into place; require a stable rect.
+    for _ in range(20):
+        rect = probe.evaluate(dimensions)
+        site.wait_for_timeout(120)
+        if rect == probe.evaluate(dimensions): break
+    else: raise RuntimeError('Popup bounds did not stabilize')
+    contexts = worker.evaluate('chrome.runtime.getContexts({contextTypes:["POPUP"]}).then(a=>a.map(c=>({type:c.contextType,tabId:c.tabId,url:c.documentUrl})))')
+    assert len(contexts)==1 and contexts[0]['tabId']==-1 and contexts[0]['url'].split('#')[0] == origin+'/'+manifest['action']['default_popup'], 'Not the native action popup'
+    assert worker.evaluate('chrome.tabs.query({active:true,lastFocusedWindow:true}).then(a=>a[0]?.url)')==site.url
+    assert 0 <= rect['x'] < rect['x']+rect['width'] <= 1240 and 0 <= rect['y'] < rect['y']+rect['height'] <= 940
+    screenshot(out/'toolbar.png')
+    crop = '{width}x{height}+{x}+{y}'.format(**rect)
+    subprocess.run(['magick',out/'toolbar.png','-crop',crop,'+repage',out/'popup.png'],check=True)
+    return {'inline':inline, 'action':{**contexts[0], 'bounds':rect}, 'activeSite':site.url}
+
+
+def run():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--cache', type=Path,required=True)
+    ap.add_argument('--package', type=Path,help='packaged candidate ZIP (default: official pinned rehearsal)')
+    ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--chromium',default=shutil.which('chromium'))
+    a = ap.parse_args(); cache=a.cache.resolve(); package=(a.package or cache/ZIP).resolve()
+    digest = sha(package)
+    if not a.package and digest != OFFICIAL: raise ValueError('Official ZIP digest mismatch')
+    if not a.chromium: raise ValueError('Specify --chromium (full Chromium, not headless shell)')
+    a.out.mkdir(parents=True,exist_ok=False)
+    with tempfile.TemporaryDirectory(prefix='popup-proof-') as td, sync_playwright() as pw, contextlib.ExitStack() as stack:
+        tmp=Path(td)
+        ctx,w,vault,url,manifest=bootstrap(pw,stack,tmp,cache,package,a.chromium)
+        secret=secrets.token_urlsafe(28)
+        seed(ctx, vault, url, secret)
+        print('Imported 4 synthetic logins through local Vaultwarden.', flush=True)
+        probe = login(ctx,w.url.rsplit('/',1)[0],manifest,vault,secret)
+        proof = capture(ctx,w,probe,url,manifest,a.out)
+        proof.update(packageSha256=digest, extensionVersion=manifest['version'], officialRehearsal=digest==OFFICIAL,
+                     vaultwardenImageManifest=MANIFEST, chromium=ctx.browser.version,
+                     pngSha256={p.name:sha(p) for p in sorted(a.out.glob('*.png'))})
+        (a.out/'proof.json').write_text(json.dumps(proof,indent=2)+'\n')
+        print('PASS: native POPUP tabId=-1; matching suggestions in the extension frame. See', a.out)
+
+if __name__ == '__main__':
+    # Always isolate capture from the real desktop, even if called with DISPLAY set.
+    os.umask(0o077)
+    env = {k:v for k,v in os.environ.items() if k not in ('PWDEBUG','DEBUG','DISPLAY','XAUTHORITY','PYTHONOPTIMIZE')}
+    env['PYTHONPATH'] = str(HERE)
+    sys.exit(subprocess.call(['xvfb-run','-a','-s','-screen 0 1240x940x24 -nolisten tcp',sys.executable,'-c','from proof import run; run()',*sys.argv[1:]],env=env))

@@ -1,0 +1,5 @@
+folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
+Studio,1,login,Northstar Studio,Local example login,,0,{{SITE}},alex@example.invalid,{{RANDOM}},
+Studio,,login,Northstar Studio · Sandbox,Local example login,,0,{{SITE}},qa@example.invalid,{{RANDOM}},
+Personal,1,login,Paper Lantern,Local example login,,0,https://paper.example.invalid,jules@example.invalid,{{RANDOM}},
+Personal,,login,Atlas Notes,Local example login,,0,https://atlas.example.invalid,riley@example.invalid,{{RANDOM}},
