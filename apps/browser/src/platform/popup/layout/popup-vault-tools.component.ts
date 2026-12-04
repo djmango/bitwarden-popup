@@ -35,7 +35,7 @@ import { TabsV2Component } from "../../../popup/tabs-v2.component";
     <bit-popover #generator [title]="'generator' | i18n">
       @if (generatorOpen()) {
         <div
-          class="tw-w-[min(18rem,calc(100vw-5rem))] tw-max-h-[min(21rem,calc(100vh-8rem))] tw-overflow-auto tw-overscroll-contain tw-px-0.5"
+          class="tw-w-[min(18rem,calc(100vw-5rem))] tw-max-h-[min(21rem,calc(100vh-11rem))] tw-overflow-auto tw-overscroll-contain tw-px-0.5"
         >
           <tools-credential-generator />
           <a routerLink="/generator-history">{{ "generatorHistory" | i18n }}</a>

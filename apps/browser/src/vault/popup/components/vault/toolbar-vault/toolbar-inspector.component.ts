@@ -86,6 +86,60 @@ import { ItemMoreOptionsComponent } from "../item-more-options/item-more-options
     :host ::ng-deep app-cipher-view bit-card {
       padding: 10px;
     }
+    :host ::ng-deep app-item-details-v2 bit-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+    }
+    :host ::ng-deep app-item-details-v2 bit-card > div:first-child {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    :host ::ng-deep app-item-details-v2 bit-card > div:nth-child(2) {
+      margin: 0;
+    }
+    :host ::ng-deep app-item-details-v2 [slot="button"] {
+      margin-top: 0;
+    }
+    :host
+      ::ng-deep
+      app-cipher-view
+      :is(app-login-credentials-view, app-autofill-options-view)
+      bit-section-header {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    :host
+      ::ng-deep
+      app-cipher-view
+      :is(app-login-credentials-view, app-autofill-options-view)
+      bit-card {
+      padding: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+    }
+    :host ::ng-deep app-cipher-view bit-form-field {
+      padding: 6px 9px;
+      margin: 0;
+      border-radius: 6px;
+    }
+    :host ::ng-deep app-cipher-view bit-form-field:is(:focus-within, :hover) {
+      background: var(--color-bg-secondary);
+    }
+    :host ::ng-deep app-cipher-view bit-form-field [bitfieldcontainer] {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+    :host ::ng-deep app-cipher-view bit-form-field bit-label {
+      color: var(--color-fg-brand, var(--color-fg-body-subtle));
+      font-size: 12px;
+    }
     :host ::ng-deep app-cipher-view app-item-details-v2 h2 {
       margin-block: 0;
     }

@@ -36,7 +36,11 @@
   /* Keep the toolbar vault compact. In a tab/side panel the browser owns the height;
      below 450px retain the shorter sizes selected by PopupSizeService. */
   html:not(.body-full, .body-xs, .body-xxs, .body-3xs):has(popup-vault-tools) {
+    height: 450px;
     min-height: 450px;
+    body {
+      height: 450px;
+    }
   }
 
   html.browser_safari {
